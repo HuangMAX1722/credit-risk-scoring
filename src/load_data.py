@@ -2,7 +2,7 @@ import pandas as pd
 from pathlib import Path
 
 raw_file = Path("data/raw/default of credit card clients.xls")
-# header=1：跳过第一行说明文字；iloc[:, 1:] 去掉第一列客户ID
+# header=1：跳过第一行说明文字；iloc[:, 1:] 去掉第一列客户ID(不将ID数据送入大模型训练)
 df = pd.read_excel(raw_file, header=1).iloc[:, 1:]
 
 # 分出特征和标签
