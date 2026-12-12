@@ -1,0 +1,45 @@
+{
+  "logistic_regression": {
+    "roc_auc_mean": 0.7233,
+    "roc_auc_std": 0.0037,
+    "pr_auc_mean": 0.5014,
+    "pr_auc_std": 0.0068
+  },
+  "hist_gbdt": {
+    "roc_auc_mean": 0.7817,
+    "roc_auc_std": 0.0057,
+    "pr_auc_mean": 0.5549,
+    "pr_auc_std": 0.007
+  },
+  "feature_count": 28,
+  "feature_order": [
+    "LIMIT_BAL",
+    "SEX",
+    "EDUCATION",
+    "MARRIAGE",
+    "AGE",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6",
+    "total_bill",
+    "total_pay",
+    "pay_bill_ratio",
+    "bill_avg",
+    "pay_avg"
+  ]
+}
