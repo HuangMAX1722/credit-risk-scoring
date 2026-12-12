@@ -10,7 +10,7 @@
 ## 环境依赖
 见 requirements.txt
 
-## 项目结构（后续建立）
+## 项目结构
 - src：模型代码
 - data：数据集（原始数据、处理后数据）
 - notebooks：jupyter 探索笔记
