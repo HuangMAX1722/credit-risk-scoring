@@ -1,0 +1,46 @@
+{
+  "model": "HistGradientBoostingClassifier",
+  "best_params": {
+    "max_iter": 200,
+    "max_depth": 5,
+    "max_leaf_nodes": 31
+  },
+  "cv_metrics": {
+    "roc_auc_mean": 0.783,
+    "roc_auc_std": 0.006,
+    "pr_auc_mean": 0.5582,
+    "pr_auc_std": 0.0058
+  },
+  "selected_features": [
+    "PAY_0",
+    "LIMIT_BAL",
+    "BILL_AMT1",
+    "PAY_AMT2",
+    "total_bill",
+    "PAY_3",
+    "PAY_2",
+    "PAY_4",
+    "PAY_AMT1",
+    "PAY_6",
+    "pay_bill_ratio",
+    "total_pay",
+    "BILL_AMT3",
+    "PAY_AMT3",
+    "PAY_5",
+    "MARRIAGE",
+    "BILL_AMT2",
+    "AGE",
+    "BILL_AMT4",
+    "EDUCATION",
+    "BILL_AMT6",
+    "SEX",
+    "BILL_AMT5"
+  ],
+  "dropped_features": [
+    "PAY_AMT6",
+    "bill_avg",
+    "pay_avg",
+    "PAY_AMT5",
+    "PAY_AMT4"
+  ]
+}
