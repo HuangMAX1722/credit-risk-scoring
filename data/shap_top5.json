@@ -1,0 +1,36 @@
+{
+  "sample_index": 404,
+  "default_probability": 0.8131,
+  "top5_factors": [
+    {
+      "feature": "PAY_0",
+      "shap_value": 1.2677,
+      "direction": "升高风险",
+      "feature_value": 2.0
+    },
+    {
+      "feature": "PAY_3",
+      "shap_value": 0.2977,
+      "direction": "升高风险",
+      "feature_value": 2.0
+    },
+    {
+      "feature": "PAY_2",
+      "shap_value": 0.2961,
+      "direction": "升高风险",
+      "feature_value": 2.0
+    },
+    {
+      "feature": "PAY_6",
+      "shap_value": 0.2919,
+      "direction": "升高风险",
+      "feature_value": 2.0
+    },
+    {
+      "feature": "PAY_AMT2",
+      "shap_value": 0.1718,
+      "direction": "升高风险",
+      "feature_value": 0.0
+    }
+  ]
+}
