@@ -6,3 +6,7 @@ __pycache__/
 *.log
 data/raw/
 *.joblib
+.env
+
+# 编辑器个人配置
+.vscode/

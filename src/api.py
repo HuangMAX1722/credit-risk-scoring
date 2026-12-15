@@ -11,7 +11,9 @@ from pydantic import BaseModel, Field
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR / "src"))
 
+# 必须在 sys.path 追加之后导入，否则找不到 src 下的模块
 from predict import predict_one, checkpoint  # noqa: E402
+from prompt import summarize_risk  # noqa: E402
 
 app = FastAPI(title="信用卡违约风险预测 API", version="0.1.0")
 
@@ -73,6 +75,46 @@ def to_record(c: Customer) -> dict:
 
     return {k: v for k, v in raw.items() if k in checkpoint["features"]}
 
+_EXPLAINER = None
+
+
+def get_explainer():
+    """TreeExplainer 构建有开销，模块级缓存一份，避免每个请求重建。"""
+    global _EXPLAINER
+    if _EXPLAINER is None:
+        import shap
+        _EXPLAINER = shap.TreeExplainer(checkpoint["model"])
+    return _EXPLAINER
+
+
+def local_factors(record: dict, top_k: int = 3):
+    """单条样本的 SHAP 局部因子；不可用时返回 None，由调用方决定怎么处理。"""
+    row = pd.DataFrame([record])[checkpoint["features"]]
+    try:
+        values = np.asarray(get_explainer().shap_values(row))
+        if values.ndim == 3:
+            values = values[0, :, 1]
+        elif values.ndim == 2:
+            values = values[0]
+        else:
+            values = values.ravel()
+
+        pairs = sorted(
+            zip(checkpoint["features"], values.tolist()),
+            key=lambda x: abs(x[1]),
+            reverse=True,
+        )[:top_k]
+
+        return [
+            {
+                "feature": name,
+                "shap_value": round(val, 4),
+                "direction": "推高违约风险" if val > 0 else "降低违约风险",
+            }
+            for name, val in pairs
+        ]
+    except Exception:
+        return None
 
 @app.get("/health")
 def health():
@@ -136,7 +178,6 @@ def explain(c: Customer):
             ],
             "note": "SHAP 反映模型行为，不等同业务因果",
         }
-
     except Exception as e:
         top5_path = BASE_DIR / "data" / "shap_top5.json"
         fallback = []
@@ -149,3 +190,33 @@ def explain(c: Customer):
             "top_factors": fallback,
             "note": f"SHAP 不可用（{type(e).__name__}），降级为全局特征重要性，仅为模型行为参考",
         }
+
+@app.post("/summary")
+def summary(c: Customer):
+    """
+    一次请求返回完整链路：预测概率 → SHAP 因子 → 大模型摘要。
+    注意：是否违约只由 predict_one 的概率与阈值决定，AI 只做文字转写。
+    """
+    record = to_record(c)
+    r = predict_one(record)
+    factors = local_factors(record) or []
+
+    text = summarize_risk(
+        probability=r["probability"],
+        is_default=r["is_default"],
+        threshold=r["threshold"],
+        top_factors=factors,
+    )
+
+    return {
+        "probability": r["probability"],
+        "is_default": r["is_default"],
+        "threshold": r["threshold"],
+        "risk_level": text["risk_level"],
+        "summary_source": text["summary_source"],
+        "reasons": text["reasons"],
+        "suggestions": text["suggestions"],
+        "top_factors": factors,
+        "usage": text["usage"],
+        "latency_ms": text["latency_ms"],
+    }

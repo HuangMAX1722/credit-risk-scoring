@@ -12,3 +12,7 @@ threadpoolctl==3.8.0
 fastapi==0.165.2
 uvicorn==0.56.0
 shap==0.54.1
+
+# 大模型摘要
+openai==3.69.1
+python-dotenv==1.2.4
