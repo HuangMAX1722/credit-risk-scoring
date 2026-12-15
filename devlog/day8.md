@@ -8,7 +8,7 @@
 1. 检查点持久化（`src/save_ckpt.py`）：
    - 复刻 Day4 五个衍生特征，读取 `final_model_result.json` 中的 23 个筛选特征与最优参数；
    - 用最优参数训练最终 HistGradientBoostingClassifier；
-   - 将 model / features / threshold / best_params 打包存入 `data/model_checkpoint.joblib`。
+   - 将 model / features / threshold / best_parms 打包存入 `data/model_checkpoint.joblib`。
 2. 纯预测函数（`src/predict.py`）：
    - `predict_one(record: dict) -> dict`：先校验特征集合（缺失/多余抛 ValueError），再按检查点特征顺序重排，输出违约概率、是否违约与所用阈值；
    - 路径基于脚本位置定位（Path），不受启动目录影响。
@@ -34,3 +34,4 @@
 
 ## 明日计划（D9）
 搭建 FastAPI 服务：/health 健康检查、/predict 单条预测、/explain 特征说明，uvicorn 启动并打开 /docs 截图。
+ 
