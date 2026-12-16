@@ -6,6 +6,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from feature_names import cn_name
+
 # 路径基于文件位置，不依赖启动目录（沿用 D8/D9 原则）
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -38,7 +40,7 @@ def risk_level_of(probability: float) -> str:
 
 def build_user_prompt(probability, is_default, threshold, top_factors):
     factors = "\n".join(
-        f"- {f['feature']}：SHAP 值 {f['shap_value']}，方向「{f['direction']}」"
+        f"- {cn_name(f['feature'])}（{f['feature']}）：SHAP 值 {f['shap_value']}，方向「{f['direction']}」"
         for f in top_factors
     ) or "- （无可用因子）"
 
@@ -51,7 +53,7 @@ def build_user_prompt(probability, is_default, threshold, top_factors):
 {factors}
 
 任务：
-1. 输出 3 条 reasons，说明为什么得出这个概率，每条不超过 30 字；
+1. 输出 3 条 reasons，说明为什么得出这个概率，每条不超过 30 字；提及因子时使用中文名称，不要写英文代码（如 PAY_0）；
 2. 输出 2 到 3 条 suggestions，是面向客户经理的可执行动作，每条不超过 30 字。
 
 请以 JSON 格式输出，格式为：
@@ -61,7 +63,7 @@ def build_user_prompt(probability, is_default, threshold, top_factors):
 
 def _template_summary(probability, is_default, top_factors):
     """降级模板：不依赖网络与模型，保证一定能出结果。"""
-    top = top_factors[0]["feature"] if top_factors else "综合特征"
+    top = cn_name(top_factors[0]["feature"]) if top_factors else "综合特征"
     reasons = [
         f"模型违约概率 {probability:.2%}，判定为{'违约' if is_default else '正常'}",
         f"主要风险因子为 {top}",

@@ -16,3 +16,7 @@ shap==0.54.1
 # 大模型摘要
 openai==3.69.1
 python-dotenv==1.2.4
+
+# 演示界面
+streamlit==1.68.0
+requests==2.34.2
