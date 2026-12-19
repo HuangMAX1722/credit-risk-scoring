@@ -2,7 +2,6 @@ import sys
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
@@ -13,13 +12,9 @@ sys.path.insert(0, str(BASE_DIR / "src"))
 
 # 必须在 sys.path 追加之后导入，否则找不到 src 下的模块
 from predict import predict_one, checkpoint  # noqa: E402
-from prompt import summarize_risk  # noqa: E402
+from service import DERIVED, local_factors, run_summary, to_record as to_record_dict  # noqa: E402
 
 app = FastAPI(title="信用卡违约风险预测 API", version="0.1.0")
-
-BILL_COLS = [f"BILL_AMT{i}" for i in range(1, 7)]
-PAY_COLS = [f"PAY_AMT{i}" for i in range(1, 7)]
-DERIVED = {"total_bill", "total_pay", "pay_bill_ratio", "bill_avg", "pay_avg"}
 
 
 class Customer(BaseModel):
@@ -62,59 +57,9 @@ if _missing:
 
 
 def to_record(c: Customer) -> dict:
-    """原始字段 → 补衍生特征 → 按检查点 features 过滤。"""
-    raw = c.model_dump()
-    bill_vals = [raw[k] for k in BILL_COLS]
-    pay_vals = [raw[k] for k in PAY_COLS]
+    """原始字段 → 补衍生特征 → 按检查点 features 过滤（逻辑在 service 共享层）。"""
+    return to_record_dict(c.model_dump())
 
-    raw["total_bill"] = sum(bill_vals)
-    raw["total_pay"] = sum(pay_vals)
-    raw["pay_bill_ratio"] = raw["total_pay"] / (raw["total_bill"] + 1e-6)
-    raw["bill_avg"] = sum(bill_vals) / len(bill_vals)
-    raw["pay_avg"] = sum(pay_vals) / len(pay_vals)
-
-    return {k: v for k, v in raw.items() if k in checkpoint["features"]}
-
-_EXPLAINER = None
-
-
-def get_explainer():
-    """TreeExplainer 构建有开销，模块级缓存一份，避免每个请求重建。"""
-    global _EXPLAINER
-    if _EXPLAINER is None:
-        import shap
-        _EXPLAINER = shap.TreeExplainer(checkpoint["model"])
-    return _EXPLAINER
-
-
-def local_factors(record: dict, top_k: int = 3):
-    """单条样本的 SHAP 局部因子；不可用时返回 None，由调用方决定怎么处理。"""
-    row = pd.DataFrame([record])[checkpoint["features"]]
-    try:
-        values = np.asarray(get_explainer().shap_values(row))
-        if values.ndim == 3:
-            values = values[0, :, 1]
-        elif values.ndim == 2:
-            values = values[0]
-        else:
-            values = values.ravel()
-
-        pairs = sorted(
-            zip(checkpoint["features"], values.tolist()),
-            key=lambda x: abs(x[1]),
-            reverse=True,
-        )[:top_k]
-
-        return [
-            {
-                "feature": name,
-                "shap_value": round(val, 4),
-                "direction": "推高违约风险" if val > 0 else "降低违约风险",
-            }
-            for name, val in pairs
-        ]
-    except Exception:
-        return None
 
 @app.get("/health")
 def health():
@@ -195,28 +140,6 @@ def explain(c: Customer):
 def summary(c: Customer):
     """
     一次请求返回完整链路：预测概率 → SHAP 因子 → 大模型摘要。
-    注意：是否违约只由 predict_one 的概率与阈值决定，AI 只做文字转写。
+    逻辑在 service.run_summary，Streamlit 界面与评测脚本复用同一份实现。
     """
-    record = to_record(c)
-    r = predict_one(record)
-    factors = local_factors(record) or []
-
-    text = summarize_risk(
-        probability=r["probability"],
-        is_default=r["is_default"],
-        threshold=r["threshold"],
-        top_factors=factors,
-    )
-
-    return {
-        "probability": r["probability"],
-        "is_default": r["is_default"],
-        "threshold": r["threshold"],
-        "risk_level": text["risk_level"],
-        "summary_source": text["summary_source"],
-        "reasons": text["reasons"],
-        "suggestions": text["suggestions"],
-        "top_factors": factors,
-        "usage": text["usage"],
-        "latency_ms": text["latency_ms"],
-    }
+    return run_summary(c.model_dump())

@@ -1,14 +1,27 @@
+import os
 import sys
 from pathlib import Path
 
-import requests
 import streamlit as st
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR / "src"))
 from feature_names import cn_name  # noqa: E402
 
-API_BASE = "http://127.0.0.1:8000"
+
+def _load_secrets():
+    """云端部署时密钥放在 Streamlit Secrets；本地则读 .env，两边写法兼容。"""
+    try:
+        for k in ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL"):
+            if not os.getenv(k) and k in st.secrets:
+                os.environ[k] = str(st.secrets[k])
+    except Exception:
+        pass
+
+
+_load_secrets()
+
+from service import checkpoint, run_summary  # noqa: E402
 
 # 两条预设样本，方便演示两种结论
 PRESETS = {
@@ -146,10 +159,13 @@ with st.sidebar:
     st.selectbox("选择示例样本", list(PRESETS.keys()), key="preset", on_change=load_preset)
 
     try:
-        health = requests.get(f"{API_BASE}/health", timeout=3).json()
-        st.success(f"服务在线 · {health['model']}\n阈值 {health['threshold']} · {health['n_features']} 特征")
+        model_name = type(checkpoint["model"]).__name__
+        st.success(
+            f"模型已就绪 · {model_name}\n"
+            f"阈值 {checkpoint['threshold']} · {len(checkpoint['features'])} 特征"
+        )
     except Exception:
-        st.error("预测服务未启动\n请先运行 uvicorn src.api:app --reload --port 8000")
+        st.error("模型检查点加载失败\n请确认 data/model_checkpoint.joblib 存在")
 
     st.divider()
     st.caption(
@@ -283,13 +299,7 @@ if submitted:
     payload["EDUCATION"] = EDU_VALUE[st.session_state["EDUCATION"]]  # 中文档位 → 原始编码
     try:
         with st.spinner("正在预测并生成摘要..."):
-            resp = requests.post(f"{API_BASE}/summary", json=payload, timeout=60)
-        if resp.status_code == 200:
-            st.session_state["result"] = resp.json()
-            st.rerun()
-        else:
-            st.error(f"请求失败（{resp.status_code}）：{resp.text[:200]}")
-    except requests.exceptions.ConnectionError:
-        st.error("无法连接预测服务，请确认 uvicorn 已启动：`uvicorn src.api:app --reload --port 8000`")
+            st.session_state["result"] = run_summary(payload)
+        st.rerun()
     except Exception as e:
         st.error(f"发生错误：{type(e).__name__}: {e}")

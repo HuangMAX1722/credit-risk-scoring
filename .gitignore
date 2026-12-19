@@ -6,6 +6,11 @@ __pycache__/
 *.log
 data/raw/
 *.joblib
+# 云端部署需要模型检查点（约 200KB）；其余 joblib 产物仍忽略
+!data/model_checkpoint.joblib
+# 评测样本与结果纳入版本管理，方便复现 D12 评测
+!data/eval_samples.csv
+!data/eval_results.csv
 .env
 
 # 编辑器个人配置
